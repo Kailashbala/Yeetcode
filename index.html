@@ -1516,6 +1516,16 @@ document.querySelectorAll('nav [data-go]').forEach(b=>{const c=document.createEl
 const LOOT=[['Campfire ember','c'],['Lucky semicolon','s'],['Rubber duck','d'],['Old map','m'],['Slime jar','j'],['Iron bolt','a'],['Red potion','p'],['Sheep wool','w'],['Ruby of recursion','g',1],['Golden pointer','a',1],['Ancient stack','m',1],['Crown of O(1)','k',1]];
 const ART={c:['........','...y....','..yoy...','..ooo...','.yoooy..','.ooooo..','bbbbbbbb','........'],s:['........','...yy...','...yy...','........','...yy...','...yy...','....y...','...y....'],d:['........','..yyy...','..ybyoo.','..yyy...','y.yyyy..','yyyyyyy.','.yyyyy..','........'],m:['........','wwwwwwww','wbwwwrww','wwbwrwww','wwwbwwww','wwrwbwww','wwwwwwww','........'],j:['..bbbb..','..wwww..','.w....w.','.w.gg.w.','.wggggw.','.wgbgbw.','.wwwwww.','........'],a:['.......y','......yy','.....yy.','....yy..','...yy...','w.yy....','.wy.....','w.w.....'],p:['...bb...','...ww...','...ww...','..wrrw..','.wrrrrw.','.wrwrrw.','..wwww..','........'],w:['........','..www...','.wwwww..','wwwwwww.','wwwwwww.','.wwwww..','..w.w...','........'],g:['........','..rrrr..','.rwrrrr.','rrrrrrrr','.rrrrrr.','..rrrr..','...rr...','........'],k:['........','y..yy..y','yy.yy.yy','yyyyyyyy','yrygyryy','yyyyyyyy','........','........']};
 const lootKey=()=>key()+':loot';
+for(const [n,k,r,a] of [["Healing flask", "n0", 0, ["....bb....", "....ww....", "...wwww...", "..wrrrrw..", ".wrrwrrrw.", ".wrwrrrrw.", ".wrrrrrrw.", "..wrrrrw..", "...wwww..."]], ["Frog of focus", "n1", 0, [".ww....ww.", "wbwg..gwbw", ".gggggggg.", "gggggggggg", "gbbbbbbbbg", "ggyyyyyygg", ".ggyyyygg.", "gg.gggg.gg"]], ["Night lantern", "n2", 0, ["....bb....", "...b..b...", "..bbbbbb..", "..byyyyb..", "..byoyyb..", "..byooyb..", "..byyyyb..", "..bbbbbb..", "...bbbb..."]], ["Bread of Kadane", "n3", 0, ["..........", "..oooooo..", ".oyoyoyoo.", "oooooooooo", "oobooobooo", "oooooooooo", ".bbbbbbbb."]], ["Explorer compass", "n4", 0, ["...bbbb...", "..bwwwwb..", ".bwwrwwwb.", ".bwwrrwwb.", ".bwwwbbwb.", ".bwwwwbwb.", "..bwwwwb..", "...bbbb..."]], ["Mushroom of memo", "n5", 0, ["...rrrr...", "..rwrrrr..", ".rrrrwwrr.", "rwrrrwwrrr", "rrrrrrrrrr", "...wwww...", "...wbbw...", "..wwwwww.."]], ["Iron buckler", "n6", 0, ["bbbbbbbbbb", "bwwwyywwwb", "bwwwyywwwb", "byyyyyyyyb", "bwwwyywwwb", ".bwwyywwb.", "..bwyywb..", "...bbbb..."]], ["Phoenix feather", "n7", 1, ["........ro", "......rooy", ".....rooy.", "....rooy..", "...rooyr..", "..rooyr...", "..royr....", ".byr......", "b........."]], ["Dragon egg", "n8", 1, ["....gg....", "...gyyg...", "..gggggg..", ".ggyggggg.", ".gggggyggg", "gyggggggg.", ".ggggyggg.", "..gggggg.."]], ["Blade of backtracking", "n9", 1, ["........ww", ".......www", "......www.", ".....www..", ".y..www...", "..yyww....", "...yy.....", "..bbyy....", ".bb...y...", "bb........"]], ["Star of the clan", "n10", 1, ["....yy....", "....yy....", "...yyyy...", "yyyyyyyyyy", ".yybyybyy.", "..yyyyyy..", "..yyyyyy..", ".yyy..yyy.", ".y......y."]], ["Emerald grimoire", "n11", 1, [".bbbbbbbb.", ".bggggggwb", ".bgyyyygwb", ".bgygwygwb", ".bgyggygwb", ".bgyyyygwb", ".bggggggwb", ".bbbbbbbbb"]]]){ART[k]=a;LOOT.push(r?[n,k,1]:[n,k])}
+// every treasure gets a dark outline, lit top edges and shaded bottoms
+function treasure(c,art){
+  const rows=ART[art],W=Math.max(...rows.map(r=>r.length)),S=Math.max(W,rows.length)+2,g=c.getContext('2d');c.width=c.height=S*3;
+  const ox=(S-W)>>1,oy=(S-rows.length)>>1,at=(x,y)=>HUE[rows[y]?.[x]],R=(col,x,y,w,h)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+  const each=f=>rows.forEach((r,y)=>[...r].forEach((k,x)=>{if(HUE[k])f(x,y,(x+ox)*3,(y+oy)*3,HUE[k])}));
+  each((x,y,px,py)=>R('#0a0703',px-2,py-2,7,7));
+  each((x,y,px,py,col)=>{R(col,px,py,3,3);if(!at(x,y-1))R('#ffffff88',px,py,3,1);if(!at(x-1,y))R('#ffffff44',px,py,1,3);
+    if(!at(x,y+1))R('#0006',px,py+2,3,1);if(!at(x+1,y))R('#0004',px+2,py,1,3)});
+}
 const loot=()=>{try{return JSON.parse(localStorage.getItem(lootKey()))||{has:{}}}catch{return{has:{}}}};
 let fresh=-1,campSig='';
 function chestArt(state){
@@ -1539,16 +1549,85 @@ function campRefresh(){
   $('#openChest').disabled=!ready;$('#chest').classList.toggle('ready',ready);chestArt(ready?'ready':claimed?'open':'shut');
   $('#lootMsg').textContent=claimed?`You found: ${LOOT[box.last]?.[0]}. The chest refills tomorrow.`:ready?(all3?'All three quests done. Rare loot is far more likely.':'The chest is unlocked. Finish all three quests first for better odds.'):'Solve one problem to unlock today’s chest.';
   $('#shelfCount').textContent=`${Object.keys(box.has).length} of ${LOOT.length} found`;
-  $('#shelf').replaceChildren(...LOOT.map(([name,art,rare],i)=>{const d=document.createElement('div'),c=document.createElement('canvas'),n=box.has[i];c.width=c.height=8;sprite(c,ART[art],HUE);d.className=n?(i==fresh?'new':''):'none';d.append(c,n?name+(n>1?` x${n}`:''):rare?'Rare':'???');return d}));
+  $('#shelf').replaceChildren(...LOOT.map(([name,art,rare],i)=>{const d=document.createElement('div'),c=document.createElement('canvas'),n=box.has[i];treasure(c,art);d.className=n?(i==fresh?'new':''):'none';d.append(c,n?name+(n>1?` x${n}`:''):rare?'Rare':'???');return d}));
+}
+// ---- chest opening show ----
+function bigChest(c,state){
+  const g=c.getContext('2d'),R=(col,x,y,w,h)=>{g.fillStyle=col;g.fillRect(x,y,w,h)},open=state=='open';g.clearRect(0,0,48,40);
+  const band=(x,y,h)=>{R('#5a3a0c',x,y,5,h);R('#c9902f',x+1,y,3,h);R('#ffe08a',x+1,y,1,h);for(let i=y+2;i<y+h-1;i+=5)R('#fff6c8',x+2,i,1,1)};
+  R('#0007',3,37,42,3);R('#1a0d05',4,18,40,20);R('#8f5c32',6,20,36,16);
+  for(let y=23;y<36;y+=5){R('#5c3819',6,y,36,1);R('#b27a44',6,y+1,36,1)}
+  for(let i=0;i<22;i++)R('#6e4422',7+(i*13)%33,21+(i*7)%14,2,1);
+  R('#c9902f',5,34,38,3);band(8,19,18);band(35,19,18);
+  if(open){R('#1a0d05',4,1,40,12);R('#6b4022',6,3,36,8);band(8,2,10);band(35,2,10);R('#2a1206',5,13,38,7);
+    for(let i=0;i<34;i++){const x=7+(i*11)%33,y=15+(i*5)%5;R(i%3?'#ffd34d':'#ff9a2a',x,y,3,2);R('#fff6c8',x,y,1,1)}
+    R('#ff5a6a',14,14,3,3);R('#6ad8ff',31,13,3,3);R('#fff',22,9,1,5);R('#fff',20,11,5,1);R('#fff',37,6,1,3);R('#fff',36,7,3,1)}
+  else{R('#1a0d05',6,6,36,13);R('#1a0d05',4,9,40,10);R('#a56f37',7,8,34,10);R('#c58d4e',8,8,32,2);R('#7a4c26',6,14,36,1);band(8,7,12);band(35,7,12);R('#c9902f',5,17,38,3);R('#ffe08a',5,17,38,1)}
+  R('#1a0d05',19,18,10,11);R('#c9902f',20,19,8,9);R('#ffe08a',20,19,8,1);R(state=='ready'?'#ff5a6a':'#8a2430',22,21,4,4);R('#fff',22,21,1,1);R('#1a0d05',23,25,2,2);
+}
+let opening=false;
+function reveal(won,rare,after){
+  opening=true;
+  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const d=document.createElement('dialog');d.id='reveal';d.setAttribute('aria-label','Opening chest');
+  d.innerHTML='<i class="rays"></i><p class="rvText" aria-live="polite">The chest rattles...</p><canvas class="rvChest" width="48" height="40"></canvas><div class="reel"><div class="strip"></div></div><button>Skip</button>';
+  document.body.append(d);d.showModal();
+  const $d=q=>d.querySelector(q), box=$d('.rvChest'), strip=$d('.strip'), timers=[], anims=[];
+  const icon=i=>{const c=document.createElement('canvas');treasure(c,LOOT[i][1]);if(LOOT[i][2])c.className='r';return c};
+  const draw=state=>bigChest(box,state);
+  // sound: rising ticks, a swelling drone, then the bam
+  let ac;
+  if(prefs.chime!='off'&&localStorage.getItem('yeet:mute')!='1')try{ac=new AudioContext();ac.resume()}catch{}
+  const tone=(type,f0,f1,at,len,vol)=>{if(!ac)return;const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+at;o.type=type;
+    o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len);v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+len);
+    o.connect(v).connect(ac.destination);o.start(t);o.stop(t+len)};
+  const bam=()=>{
+    if(!ac)return;const len=ac.sampleRate*.6|0,buf=ac.createBuffer(1,len,ac.sampleRate),n=buf.getChannelData(0);
+    for(let i=0;i<len;i++)n[i]=(Math.random()*2-1)*(1-i/len)**3;
+    const src=ac.createBufferSource(),v=ac.createGain();src.buffer=buf;v.gain.value=.3;src.connect(v).connect(ac.destination);src.start();
+    tone('sine',160,35,0,.7,.5);(rare?[523,659,784,1047,1319]:[392,523,659]).forEach((f,i)=>tone('square',f,f,.15+i*.09,.45,.07));
+  };
+  let shown=false;
+  function finish(){
+    if(shown)return;shown=true;timers.forEach(clearTimeout);anims.forEach(a=>a.cancel());
+    d.classList.add('open');if(rare)d.classList.add('rare');draw('open');bam();
+    const prize=icon(won);prize.classList.add('prize');$d('.reel').replaceWith(prize);
+    $d('.rvText').textContent=`${rare?'RARE! ':''}${LOOT[won][0]}`;$d('button').textContent='Collect';$d('button').focus();
+    if(!calm)for(let i=0;i<36;i++){const p=document.createElement('b');p.style.background=rare?['#ffd34d','#fff','#ff7a2a'][i%3]:['#8fd3ff','#fff'][i%2];d.append(p);
+      const an=i/36*6.283,r=110+Math.random()*170;p.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(an)*r}px,${Math.sin(an)*r}px)`,opacity:0}],{duration:900+Math.random()*500,easing:'steps(14)',fill:'forwards'})}
+  }
+  $d('button').onclick=()=>shown?d.close():finish();
+  d.addEventListener('close',()=>{timers.forEach(clearTimeout);ac?.close();d.remove();opening=false;after()});
+  draw('ready');
+  if(calm){finish();return}
+  // 0-1.6s the chest shakes harder and harder
+  anims.push(box.animate(Array.from({length:25},(_,i)=>({transform:`translate(${(i%2?1:-1)*i*.45}px,${-Math.abs(i%4-1)*i*.25}px) rotate(${(i%2?1:-1)*i*.5}deg) scale(${1+i*.006})`})),{duration:1600,fill:'forwards'}));
+  for(let i=0,at=0;i<12;i++){tone('square',180+i*35,180+i*35,at,.06,.06);at+=.22-i*.014}
+  tone('sawtooth',60,240,0,4.6,.045);
+  // 1.6-4.6s the reel spins and slows onto the prize; the rest of the reel is random
+  timers.push(setTimeout(()=>{
+    $d('.rvText').textContent='What did the dungeon drop...';draw('open');d.classList.add('spin');
+    const N=34,STOP=29,W=76;
+    for(let i=0;i<N;i++)strip.append(icon(i==STOP?won:Math.random()*LOOT.length|0));
+    const end=-(STOP*W+W/2);
+    const spin=strip.animate([{transform:'translateX(0)'},{transform:`translateX(${end}px)`}],{duration:3000,easing:'cubic-bezier(.12,.7,.18,1)',fill:'forwards'});anims.push(spin);
+    let last=-1;(function tick(){if(shown||!d.isConnected)return;const x=-new DOMMatrix(getComputedStyle(strip).transform).m41,i=x/W|0;if(i!=last){last=i;tone('square',520+i*18,520+i*18,0,.04,.05)}requestAnimationFrame(tick)})();
+  },1600));
+  timers.push(setTimeout(()=>{$d('.rvText').textContent='...';d.classList.add('hold')},4600));
+  timers.push(setTimeout(finish,5300));
 }
 $('#openChest').onclick=()=>{
+  if(opening)return;
   const today=day(),solved=all.filter(q=>done[q.id]==today),box=loot();if(!solved.length||box.day==today)return;
   const best=solved.length>=+prefs.per&&solved.some(q=>!EASY.has(q.t)), rare=Math.random()<(best?.5:.12);
   let pool=LOOT.map((l,i)=>i).filter(i=>!!LOOT[i][2]==rare);const missing=pool.filter(i=>!box.has[i]);if(missing.length&&Math.random()<.75)pool=missing;
   fresh=pool[Math.random()*pool.length|0];box.has[fresh]=(box.has[fresh]||0)+1;box.day=today;box.last=fresh;
-  localStorage.setItem(lootKey(),JSON.stringify(box));campRefresh();
-  const r=$('#chest').getBoundingClientRect();dispatchEvent(new CustomEvent('orbs',{detail:{x:r.x+r.width/2,y:r.y+30}}));chime();
-  dispatchEvent(new CustomEvent('boltsay',{detail:LOOT[fresh][2]?`A RARE one?? Wasted on u.`:`${LOOT[fresh][0]}. Riveting. Truly.`}));
+  localStorage.setItem(lootKey(),JSON.stringify(box));
+  const won=fresh;
+  reveal(won,!!LOOT[won][2],()=>{
+    campRefresh();chime();
+    dispatchEvent(new CustomEvent('boltsay',{detail:LOOT[won][2]?'A RARE one?? Wasted on u.':`${LOOT[won][0]}. Riveting. Truly.`}));
+  });
 };
 setInterval(campRefresh,600);
 
@@ -1731,7 +1810,42 @@ setInterval(()=>{
 const menu=document.createElement('div');menu.id='menu';menu.hidden=true;
 menu.innerHTML='<button data-do="roast">Roast</button><button data-do="hype">Hype</button><button data-do="ask">Ask</button><button data-do="skin">Skin</button>';
 document.body.append(menu);
-function yeet(){orbs(x+55,y+70);vy=-22;vx=(x>innerWidth/2?-1:1)*(12+Math.random()*10);talk(pick('throw'),'wow')}
+// the more you throw him, the angrier he gets; 30 quiet seconds and he cools off
+const RAGE=[
+ {from:1,face:'wow',throw:["ur throwing ur lyf aroundddddd","Wheee. Very mature.","Oh we're doing this now?","Put me down. Gently. Like ur expectations.","I have a flight and no ticket."],
+  wall:["Oof, the wall!","That wall was there yesterday too.","Found the edge case. It's my face."],
+  land:["My helmet! Your only hit all week.","Nailed the landing. Unlike u with recursion.","Ow. 3 out of 10 throw."]},
+ {from:4,face:'ouch',throw:["AGAIN?? Go throw an exception instead.","I am a guide, not a frisbee.","U throw harder than u study.","Keep going. I'm writing all of this down.","My union will hear about this."],
+  wall:["THE SAME WALL. U can't even miss creatively.","That's my good shoulder!","Wall: 4. Bolt: 0. U: still unsolved."],
+  land:["My knees. MY KNEES.","I felt that in my last three ancestors.","Is this what u do instead of DP?"]},
+ {from:7,face:'ouch',throw:["OI. ONE MORE AND I DELETE UR STREAK.","WHAT IS WRONG WITH U","SOLVE. A. PROBLEM. U. GOBLIN.","I HAVE A CROSSBOW. THINK ABOUT THAT.","Ur keyboard is RIGHT THERE, u walnut."],
+  wall:["BONK. AGAIN. UNBELIEVABLE.","I AM GOING TO BITE THAT WALL.","MY SPINE IS NOW A LINKED LIST."],
+  land:["MY HELMET IS NOW A HAT OF SHAME. URS.","I'M SEEING STARS AND NONE ARE UR SOLVES.","THAT'S IT. I'M TELLING LEETCODE."]},
+ {from:11,face:'ouch',throw:["I have transcended anger. I am simply disappointed.","fine. throw me. it's the only thing u finish.","day 400 of being airborne. i live here now.","AAAAAAAAAAAAAAAA","u win. ur the champion of not studying."],
+  wall:["hello wall. my only friend.","me and the wall are engaged now.","crack. that was either me or ur future."],
+  land:["i can't feel my pixels.","tell the campfire i loved it.","respawning... with less respect for u."]}
+];
+let rage=0,thrownAt=0,spoke=0;
+const angry=()=>[...RAGE].reverse().find(r=>rage>=r.from)||RAGE[0];
+const prevLine={};
+function fling(kind){
+  const now=Date.now();
+  if(kind=='throw'){rage=now-thrownAt>30000?1:rage+1;thrownAt=now}
+  else if(now-spoke<1100)return; // let the last line be read first
+  const set=angry(),l=set[kind];let i=Math.random()*l.length|0;if(l[i]==prevLine[kind])i=(i+1)%l.length;
+  prevLine[kind]=l[i];spoke=now;talk(l[i],set.face);
+  pal.classList.toggle('mad',rage>=7);fume(kind);clearTimeout(pal.cool);pal.cool=setTimeout(()=>pal.classList.remove('mad'),6000);
+}
+// steam and a vein when he is furious, a screen shake when he hits a wall
+function fume(kind){
+  if(rage<4||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  if(kind=='wall'&&rage>=7)document.querySelector('main').animate([{translate:'0'},{translate:'-7px 3px'},{translate:'6px -2px'},{translate:'-3px 0'},{translate:'0'}],{duration:280});
+  const r=pal.getBoundingClientRect();
+  for(let i=0;i<Math.min(8,rage);i++){const p=document.createElement('i'),vein=i==0;
+    p.style.cssText=`position:fixed;z-index:61;pointer-events:none;left:${r.x+r.width*(.2+Math.random()*.6)}px;top:${r.y+8}px;width:${vein?18:8}px;height:${vein?18:8}px;background:${vein?'conic-gradient(#ff3b30 25%,#0000 0 50%,#ff3b30 0 75%,#0000 0)':'#e8eef8'}`;
+    document.body.append(p);p.animate([{transform:'none',opacity:1},{transform:`translate(${(Math.random()-.5)*50}px,${-30-Math.random()*50}px) scale(${vein?1.6:.4})`,opacity:0}],{duration:700,easing:'steps(8)'}).onfinish=()=>p.remove()}
+}
+function yeet(){orbs(x+55,y+70);vy=-22;vx=(x>innerWidth/2?-1:1)*(12+Math.random()*10);fling('throw')}
 menu.onclick=e=>{const d=e.target.dataset.do;if(!d)return;menu.hidden=true;
   if(d=='skin'){const el=document.getElementById('skin');el.selectedIndex=(el.selectedIndex+1)%el.options.length;el.dispatchEvent(new Event('change'));talk(el.value+' skin. Still your skill level.')}else if(d=='ask')dispatchEvent(new Event('askbolt'));else if(d=='yeet')yeet();else if(d=='hype'){vy=-12;talk(pick('hype'),'joy')}else{vy=-6;talk(pick('roast'),'ouch')}};
 function tap(){
@@ -1742,7 +1856,7 @@ function tap(){
 }
 pal.onpointerdown=e=>{held=true;moved=0;pal.setPointerCapture(e.pointerId);last=e;vx=vy=0};
 pal.onpointermove=e=>{if(!held)return;vx=e.clientX-last.clientX;vy=e.clientY-last.clientY;x+=vx;y+=vy;moved+=Math.abs(vx)+Math.abs(vy);last=e};
-pal.onpointerup=pal.onpointercancel=()=>{if(!held)return;held=false;if(moved<6)tap();else if(Math.hypot(vx,vy)>6){orbs(x+55,y+70);talk(pick('throw'),'wow')}};
+pal.onpointerup=pal.onpointercancel=()=>{if(!held)return;held=false;if(moved<6)tap();else if(Math.hypot(vx,vy)>6){orbs(x+55,y+70);fling('throw')}};
 pal.onclick=e=>{if(!e.detail)tap()};
 pal.onpointerenter=e=>{if(e.pointerType!='mouse')return;pal.h=setTimeout(()=>{if(!held)talk(pick('stare'))},1500)};
 pal.onpointerleave=()=>clearTimeout(pal.h);
@@ -1769,9 +1883,9 @@ function tick(now){
   const W=document.documentElement.clientWidth-110,H=innerHeight-150;
   if(!held){
     vy+=.8*k;x+=vx*k;y+=vy*k;a+=vx*k*2;
-    if(x<0||x>W){x=Math.max(0,Math.min(W,x));if(Math.abs(vx)>7)talk('Oof, the wall!','ouch');vx*=-.7}
+    if(x<0||x>W){x=Math.max(0,Math.min(W,x));if(Math.abs(vx)>7)fling('wall');vx*=-.7}
     if(y<0){y=0;vy*=-.6}
-    if(y>H){y=H;if(vy>13&&Date.now()-cheered>8000)talk('My helmet! Your only hit all week.','ouch');vy=vy>3?-vy*.5:0;vx*=.85;a*=.7}
+    if(y>H){y=H;if(vy>13&&Date.now()-cheered>8000)fling('land');vy=vy>3?-vy*.5:0;vx*=.85;a*=.7}
   }
   spin=Math.max(0,spin-18*k);
   pal.style.transform=`translate(${x}px,${y}px) rotate(${(held?vx:y<H?a:0)+spin}deg)`;
@@ -2540,5 +2654,38 @@ for(let i=0;i<20;i++)draw();
 setInterval(()=>{if(!calm&&!document.body.classList.contains('inside')&&!document.hidden)draw()},80);
 })();
 </script>
+<style>
+#pal.mad canvas,#pal.mad img{filter:sepia(1) saturate(5) hue-rotate(-40deg);animation:fume .12s steps(2) infinite}
+@keyframes fume{50%{translate:3px 0}}
+@media(prefers-reduced-motion:reduce){#pal.mad canvas,#pal.mad img{animation:none}}
+#reveal{width:min(520px,94vw);height:min(520px,90dvh);padding:16px;border:4px solid #5573b8;background:#0b1431;color:#e8efff;overflow:hidden;font-family:'Pixelify Sans',monospace;text-align:center}
+#reveal[open]{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:10px}
+#reveal::backdrop{background:#02040ee6}
+#reveal .rvText{font-size:1.5rem;color:#ffc766;margin:0;position:relative;text-shadow:3px 3px 0 #000}
+#reveal canvas{image-rendering:pixelated;position:relative}
+#reveal .rvChest{width:192px;height:160px}
+.reel{width:100%;height:84px;overflow:hidden;position:relative;border:3px solid #5573b8;background:#050a1c;visibility:hidden}
+#reveal.spin .reel{visibility:visible}
+.reel::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:#ffc766}
+.strip{display:flex;position:absolute;left:50%;top:6px}
+.strip canvas{width:64px;height:64px;margin:0 6px;background:#15234d;border-bottom:4px solid #8fd3ff;flex:none}
+.strip canvas.r{border-color:#ffd34d;background:#4a3413}
+#reveal.hold{animation:shake .08s steps(2) infinite}
+#reveal .prize{width:128px;height:128px;animation:pop .6s steps(8)}
+#reveal.open{animation:flash .6s ease-out,shake .08s steps(2) 6}
+#reveal.open.rare{border-color:#ffd34d}
+#reveal .rays{position:absolute;left:50%;top:55%;width:900px;height:900px;margin:-450px;background:repeating-conic-gradient(#ffffff14 0 9deg,#0000 9deg 20deg);opacity:0;pointer-events:none}
+#reveal.open .rays{opacity:1;animation:turn 14s linear infinite}
+#reveal.rare .rays{background:repeating-conic-gradient(#ffd34d38 0 9deg,#0000 9deg 20deg)}
+#reveal b{position:absolute;left:50%;top:60%;width:8px;height:8px}
+#reveal button{position:relative;font-size:1.1rem;background:#b4471b;border:3px solid #ffc766;border-radius:0;color:#fff;padding:6px 22px}
+@media(prefers-reduced-motion:reduce){#reveal,#reveal *{animation:none!important}}
+@keyframes pop{0%{transform:scale(0) rotate(-180deg)}70%{transform:scale(1.35)}100%{transform:none}}
+@keyframes turn{to{rotate:360deg}}
+@keyframes flash{0%{background:#fff}}
+@keyframes shake{50%{translate:4px -2px}}
+#reveal .prize{width:150px;height:150px;image-rendering:pixelated}
+.strip canvas{image-rendering:pixelated}
+</style>
 </body>
 </html>
